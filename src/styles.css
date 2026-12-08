@@ -124,7 +124,15 @@ button:disabled { cursor: default; }
 .mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 13px; word-break: break-all; } /* taste-skill-ignore: file system paths, which read as code */
 
 /* ---------- Shell: open plane ---------- */
-.shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: 100%; }
+.shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
+.app-footer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 28px; padding: 0 16px; border-top: 1px solid var(--border); background: var(--ground); color: var(--muted); font-size: 12px; }
+.update-btn { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); text-align: left; font-size: 13px; }
+.update-btn span { display: grid; flex: 1; min-width: 0; }
+.update-btn small { color: var(--muted); font-size: 12px; }
+.update-btn .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand-dot); flex: none; animation: blink 1.2s ease-in-out infinite; }
+.update-btn:disabled { opacity: .7; }
+@keyframes blink { 50% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .update-btn .dot { animation: none; } }
 .sidebar { display: flex; flex-direction: column; padding: 20px 12px 16px; background: var(--ground); min-height: 0; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px; }
 .brand strong { font-size: 15px; }
@@ -522,7 +530,7 @@ dl.list dd { margin: 0; text-align: right; min-width: 0; overflow: hidden; text-
   .strip { grid-template-columns: 1fr 1fr; }
   .strip > div:nth-child(3) { border-left: 0; }
   .strip > div:nth-child(n+3) { border-top: 1px solid var(--border); }
-  .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .shell { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; }
   .sidebar { flex-direction: row; align-items: center; height: 52px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--border); position: relative; z-index: 20; }
   .brand { padding: 0; }
   .scope, .sidebar-foot { display: none; }
