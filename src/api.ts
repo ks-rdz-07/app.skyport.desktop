@@ -28,6 +28,10 @@ export type Queued = { name: string; size: number; tries: number; uploading: boo
 export type DriveActivity = { id: string; speed: number; transferred: number; errors: number; transfers: Transfer[]; queue: Queued[] };
 export type TwoFaStatus = { enabled: boolean; locked: boolean; recoveryLeft: number };
 export type TwoFaSetup = { secret: string; qrSvg: string };
+export type UpdateInfo = { current: string; latest: string | null; available: boolean; canInstall: boolean };
+
+/** This build's version (package.json, kept equal to tauri.conf.json). */
+export const APP_VERSION = __APP_VERSION__;
 
 /** Browser preview with sample data (dev only; never in the shipped app). */
 export const PREVIEW = import.meta.env.DEV && !("__TAURI_INTERNALS__" in window);
@@ -71,8 +75,10 @@ export const api = {
   setCacheDir: (path: string) => call<void>("set_cache_dir", { path }),
   setAutoMount: (enabled: boolean) => call<void>("set_auto_mount", { enabled }),
   openDrive: (id: string) => call<void>("open_drive", { id }),
-  openDownload: (which: "engine" | "driver" | "clamav") => call<void>("open_download", { which }),
+  openDownload: (which: "engine" | "driver" | "clamav" | "release") => call<void>("open_download", { which }),
   quit: () => call<void>("quit_app"),
+  checkUpdate: () => call<UpdateInfo>("check_update"),
+  installUpdate: () => call<void>("install_update"),
   twofaStatus: () => call<TwoFaStatus>("twofa_status"),
   unlock: (code: string) => call<void>("unlock", { code }),
   lockNow: () => call<void>("lock_now"),
