@@ -168,6 +168,7 @@ button:disabled { cursor: default; }
 .title-row p { margin-top: 2px; color: var(--muted); }
 .title-row .finding { color: var(--text); }
 .title-actions { display: flex; gap: 8px; flex: none; }
+.panel .title-actions { flex-wrap: wrap; } /* a no-wrap row widened the panel past the window */
 .crumbs-top { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
 .crumbs-top button { border: 0; background: none; padding: 0; color: var(--muted); }
 .crumbs-top button:hover { color: var(--text); text-decoration: underline; }
@@ -220,7 +221,7 @@ button:disabled { cursor: default; }
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 7px; height: 20px; border-radius: 4px; background: var(--pill-neutral-bg); color: var(--pill-neutral-ink); font-size: 12px; white-space: nowrap; flex: none; }
 
 /* ---------- Panels ---------- */
-.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--card-pad); display: grid; gap: 14px; align-content: start; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--card-pad); display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
 .panel-head { display: flex; align-items: center; gap: 12px; min-height: 24px; }
 .panel-head h2, .panel-head h3 { font-size: var(--fs-section); line-height: 24px; }
 .panel-head p { color: var(--muted); font-size: 13px; }
@@ -275,7 +276,7 @@ button:disabled { cursor: default; }
 .figures > div + div { border-left: 1px solid var(--border); padding-left: 16px; }
 .figures dt { font-size: 13px; color: var(--muted); }
 .figures dd { margin: 0; font-size: 16px; font-variant-numeric: tabular-nums; }
-dl.list { margin: 0; display: grid; }
+dl.list { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 dl.list > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 36px; border-top: 1px solid var(--rule); font-size: 13px; }
 dl.list > div:first-child { border-top: 0; }
 dl.list dt { color: var(--muted); flex: none; }
@@ -337,7 +338,7 @@ dl.list dd { margin: 0; text-align: right; min-width: 0; overflow: hidden; text-
 .offline h2 { font-size: var(--fs-section); }
 .offline p { color: var(--muted); max-width: 560px; }
 .offline-mark { margin-bottom: 4px; }
-.files { padding: 0; gap: 0; }
+.files { padding: 0; gap: 0; overflow-x: auto; }
 .files-bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .files-bar .crumbs { background: none; padding: 0; flex: 1; min-width: 0; }
 .files-bar .crumbs button { display: inline-flex; align-items: center; gap: 6px; }
