@@ -40,6 +40,18 @@ Files open on demand, and changes upload in the background. There are no SkyPort
 
 Under the hood, [rclone](https://rclone.org) does the cloud and mount work. [WinFsp](https://winfsp.dev) or FUSE provides the filesystem driver. Rust ([Tauri 2](https://tauri.app)) manages processes, accounts and status, and the interface is React and TypeScript.
 
+### Why SkyPort?
+
+| | Microsoft OneDrive app | SkyPort |
+|---|:---:|:---:|
+| Linux | ❌ | ✅ |
+| Several personal accounts at once | ❌ (one) | ✅ |
+| One folder as its own drive letter | ❌ | ✅ |
+| Read-only drives | ❌ | ✅ |
+| Open source | ❌ | ✅ Apache-2.0 |
+
+If SkyPort is useful to you, a ⭐ helps others find it.
+
 <p align="center">
   <img src="docs/splash.gif" width="560" alt="SkyPort's opening animation" />
 </p>
@@ -201,6 +213,7 @@ Push a tag `vX.Y.Z` that matches the version in `package.json`, `src-tauri/tauri
 > [!TIP]
 > **Built and defended by its contributors.** Each fix, review, test and report makes SkyPort safer for everyone who trusts it with their files. [Join them](CONTRIBUTING.md).
 
+- New here? Pick a [good first issue](../../issues?q=is%3Aopen+label%3A%22good+first+issue%22): packaging for winget, Homebrew and the AUR is a great start.
 - [Report a bug](../../issues/new?template=bug_report.yml) or [suggest a feature](../../issues/new?template=feature_request.yml).
 - Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
