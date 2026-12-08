@@ -3,6 +3,7 @@ mod core;
 mod rclone;
 mod scan;
 mod totp;
+mod update;
 mod vault;
 #[cfg(windows)]
 #[path = "win.rs"]
@@ -176,9 +177,27 @@ fn open_download(which: String) -> Result<(), String> {
         "engine" => rclone::RCLONE_URL,
         "driver" => rclone::DRIVER_URL,
         "clamav" => scan::CLAMAV_URL,
+        "release" => update::RELEASES_URL,
         _ => return Err("Unknown link".into()),
     };
     rclone::explorer().arg(url).spawn().map_err(|_| "Couldn't open your browser.".to_string())?;
+    Ok(())
+}
+#[tauri::command]
+async fn check_update(app: AppHandle) -> Result<update::UpdateInfo, String> {
+    let current = app.package_info().version.to_string();
+    tauri::async_runtime::spawn_blocking(move || update::check(&current)).await.map_err(|e| e.to_string())?
+}
+/// Downloads and verifies first; only then disconnects the drives (uploads waiting in the cache resume
+/// after the restart), starts the installer and quits.
+#[tauri::command]
+async fn install_update(app: AppHandle, s: S<'_>) -> Result<(), String> {
+    s.guard()?;
+    let (file, args) = tauri::async_runtime::spawn_blocking(update::download).await.map_err(|e| e.to_string())??;
+    let c = s.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || c.unmount_all(false)).await.map_err(|e| e.to_string())?;
+    update::launch_installer(&file, args)?;
+    app.exit(0);
     Ok(())
 }
 #[tauri::command]
@@ -345,7 +364,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             overview, status, cache_info, accounts, add_account, cancel_sign_in, rename_account, remove_account,
             list_folders, quota, details, browse, open_path, rename_item, scan_item, activity, logs, open_logs, save_profile, remove_profile, mount, unmount, reconnect, unmount_all,
-            set_cache_dir, set_auto_mount, open_drive, open_download, quit_app,
+            set_cache_dir, set_auto_mount, open_drive, open_download, quit_app, check_update, install_update,
             twofa_status, unlock, lock_now, twofa_begin, twofa_enable, twofa_disable
         ])
         .run(tauri::generate_context!())

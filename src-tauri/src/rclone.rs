@@ -326,8 +326,13 @@ pub fn quota(rclone: &Path, remote: &str) -> Result<Quota, String> {
 /// Ask a running mount through its private rc port. Credentials go through the
 /// environment, never the command line.
 pub fn rc(rclone: &Path, port: u16, user: &str, pass: &str, method: &str) -> Result<Value, String> {
+    rc_with(rclone, port, user, pass, method, &[])
+}
+
+/// `rc` with `key=value` parameters.
+pub fn rc_with(rclone: &Path, port: u16, user: &str, pass: &str, method: &str, params: &[&str]) -> Result<Value, String> {
     let mut c = cmd(rclone);
-    c.args(["rc", method, "--url", &format!("http://127.0.0.1:{port}/")]).env("RCLONE_USER", user).env("RCLONE_PASS", pass);
+    c.args(["rc", method, "--url", &format!("http://127.0.0.1:{port}/")]).args(params).env("RCLONE_USER", user).env("RCLONE_PASS", pass);
     serde_json::from_str(&run_cmd(c)?).map_err(|e| e.to_string())
 }
 
