@@ -124,6 +124,8 @@ export async function mock(cmd: string, args: Record<string, unknown> = {}): Pro
     }
     case "list_folders": return ["Archive", "Clients", "Invoices", "Photos", "Projects"];
     case "twofa_status": return { enabled: false, locked: false, recoveryLeft: 0 };
+    case "check_update": return { current: __APP_VERSION__, latest: "v0.2.0", available: true, canInstall: OS === "windows" };
+    case "install_update": await new Promise((r) => setTimeout(r, 2500)); return null;
     default: return null;
   }
 }

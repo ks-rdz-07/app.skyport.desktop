@@ -103,7 +103,7 @@ The interface uses each system's own words: Finder, This Mac, Start at login and
 
 | Component | Windows | macOS | Linux |
 |---|---|---|---|
-| rclone 1.60 or newer | [rclone.org](https://rclone.org/downloads/) or `winget install Rclone.Rclone` | `brew install rclone` | your package manager, or [rclone.org](https://rclone.org/downloads/) |
+| rclone 1.68 or newer | [rclone.org](https://rclone.org/downloads/) or `winget install Rclone.Rclone` | `brew install rclone` | your package manager, or [rclone.org](https://rclone.org/downloads/) |
 | Filesystem driver | [WinFsp](https://winfsp.dev/rel/) or `winget install WinFsp.WinFsp` | [macFUSE](https://macfuse.github.io/) or FUSE-T | `fuse3` |
 
 SkyPort finds rclone next to the app, on `PATH`, in winget's package folder on Windows, and in Homebrew's folders on macOS. Click **Check again** on the Setup screen after installing.
