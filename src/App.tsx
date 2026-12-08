@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { CacheInfo, DriveStatus, Overview, PREVIEW, Profile, Snapshot, TwoFaStatus, accountName, api, formatBytes, plural, FM, OSNAME, OS, tag, driveName, HERE_CAP } from "@/api";
+import { APP_VERSION, CacheInfo, DriveStatus, Overview, PREVIEW, Profile, Snapshot, TwoFaStatus, UpdateInfo, accountName, api, formatBytes, plural, FM, OSNAME, OS, tag, driveName, HERE_CAP } from "@/api";
 import { Capacity, DriveCard, freeLine } from "@/components/DriveCard";
 import { Wizard } from "@/components/Wizard";
 import { AccountsPage, SecurityPage, SettingsPage, Setup } from "@/components/Pages";
@@ -55,6 +55,8 @@ export default function App() {
   const [checking, setChecking] = useState(false);
   const [tour, setTour] = useState(false);
   const [twofa, setTwofa] = useState<TwoFaStatus | null>(null);
+  const [upd, setUpd] = useState<UpdateInfo | null>(null);
+  const [updating, setUpdating] = useState(false);
   const toastId = useRef(0);
   const endSplash = useCallback(() => setSplash(false), []); // stable, so re-renders don't restart the splash timer
   const lockedRef = useRef(false);
@@ -133,6 +135,28 @@ export default function App() {
     return () => clearInterval(t);
   }, [accountsKey, ov?.engineVersion, locked]);
 
+  // New releases: on start and every 6 hours.
+  useEffect(() => {
+    if (locked !== false) return;
+    const check = () => api.checkUpdate().then(setUpd).catch(() => {});
+    check();
+    const t = setInterval(check, 6 * 3600_000);
+    return () => clearInterval(t);
+  }, [locked]);
+  const askUpdate = () => {
+    if (!upd?.latest) return;
+    if (!upd.canInstall) return void api.openDownload("release").catch((e) => toast(String(e)));
+    setConfirm({
+      title: `Update to SkyPort ${upd.latest.replace(/^v/, "")}?`,
+      body: <p>SkyPort downloads the new version, checks it and restarts. Your drives disconnect for a moment and reconnect by themselves; files waiting to upload are kept and finish afterwards.</p>,
+      confirm: "Update and restart",
+      onConfirm: () => {
+        setUpdating(true);
+        api.installUpdate().catch((e) => { setUpdating(false); toast(String(e)); });
+      },
+    });
+  };
+
   useEffect(() => {
     if (!splash && locked === false && ov && !tourDone()) setTimeout(() => setTour(true), 400);
   }, [splash, locked, !!ov]);
@@ -209,6 +233,13 @@ export default function App() {
             </button>
           ))}
         </nav>
+        {upd?.available && (
+          <button className="update-btn" onClick={askUpdate} disabled={updating} title={upd.canInstall ? "Install the new version" : "Open the download page"}>
+            <i className="dot" />
+            <span>{updating ? "Updating…" : "Update available"}<small>{upd.latest} · you have {upd.current}</small></span>
+            <Icon name={updating ? "refresh" : "download"} size={16} />
+          </button>
+        )}
         <div className="sidebar-foot">
           <div className={`health ${!ready ? "warn" : problems.length ? "warn" : connected.length ? "" : "idle"}`}>
             <i className="dot" />
@@ -341,6 +372,7 @@ export default function App() {
           </div>
         )}
       </main>
+      <footer className="app-footer"><span>© {new Date().getFullYear()} SkyPort Community</span><span>Version {APP_VERSION}</span></footer>
 
       {wizard && (
         <Wizard

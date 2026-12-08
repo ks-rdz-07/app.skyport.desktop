@@ -168,6 +168,8 @@ pub struct Core {
     log_dir: PathBuf,
     job: os::Job,
     heal_tries: Mutex<HashMap<String, u32>>,
+    /// Drives being connected right now: start-up and the heal loop may ask at the same moment.
+    mounting: Mutex<std::collections::HashSet<String>>,
     pub install_theme: Mutex<Option<String>>,
     data_dir: PathBuf,
 }
@@ -207,6 +209,7 @@ impl Core {
             log_dir,
             job: os::Job::new(),
             heal_tries: Default::default(),
+            mounting: Default::default(),
             install_theme: Default::default(),
             data_dir,
         })
@@ -524,7 +527,11 @@ impl Core {
     // ---------- mount ----------
 
     pub fn mount(&self, id: &str) -> Result<(), String> {
+        if !self.mounting.lock().unwrap().insert(id.to_string()) {
+            return Ok(()); // already being connected by another thread
+        }
         let res = self.mount_inner(id);
+        self.mounting.lock().unwrap().remove(id);
         match &res {
             Ok(()) => {
                 self.heal_tries.lock().unwrap().remove(id);
@@ -587,6 +594,7 @@ impl Core {
             .map_err(|_| "Couldn't start the cloud engine. Try reinstalling it from Setup.".to_string())?;
         self.job.adopt(&child);
         self.errors.lock().unwrap().remove(id);
+        let (ru, rp) = (user.clone(), pass.clone());
         self.running.lock().unwrap().insert(id.into(), Running { child, port, user, pass, log });
 
         // Connected only once the volume answers in this (the user's) session.
@@ -600,6 +608,8 @@ impl Core {
                 return Err("Connection was cancelled.".into());
             }
             if os::drive_ready(&tgt) {
+                // Load every folder listing in the background so browsing doesn't wait on the cloud.
+                let _ = rclone::rc_with(&rc, port, &ru, &rp, "vfs/refresh", &["recursive=true", "_async=true"]);
                 return Ok(());
             }
             if Instant::now() > deadline {
@@ -1088,12 +1098,30 @@ pub fn mount_args(p: &Profile, cache_dir: &str, port: u16, log: &Path) -> Vec<St
         "mount".into(),
         format!("{}:{}", p.remote, p.path),
         target(p),
-        // Writes go to the local cache first and upload in the background; the cache
-        // survives restarts so unfinished uploads resume on the next mount.
+        // Reads and writes go through the local cache (opened files reopen instantly, writes upload in the
+        // background); the cache survives restarts so unfinished uploads resume on the next mount.
         "--vfs-cache-mode".into(),
-        "writes".into(),
+        "full".into(),
         "--cache-dir".into(),
         cache_dir.into(),
+        "--vfs-cache-max-size".into(),
+        "20G".into(),
+        "--vfs-cache-min-free-space".into(),
+        "5G".into(), // never fill the disk the cache lives on
+        "--vfs-cache-max-age".into(),
+        "720h".into(),
+        // Folder listings stay cached; the cloud's change feed keeps them current.
+        "--dir-cache-time".into(),
+        "1000h".into(),
+        "--poll-interval".into(),
+        "1m".into(),
+        // Downloads in parallel pieces instead of one stream.
+        "--vfs-read-chunk-streams".into(),
+        "4".into(),
+        "--vfs-read-chunk-size".into(),
+        "16M".into(),
+        "--buffer-size".into(),
+        "32M".into(),
         "--volname".into(),
         p.label.trim().into(),
         "--rc".into(),
@@ -1163,7 +1191,9 @@ mod tests {
         assert_eq!(&a[..3], ["mount".to_string(), "onedrive:Docs/Work".to_string(), target(&profile())]);
         #[cfg(windows)]
         assert_eq!(a[2], "O:");
-        assert!(a.windows(2).any(|w| w == ["--vfs-cache-mode", "writes"]));
+        assert!(a.windows(2).any(|w| w == ["--vfs-cache-mode", "full"]));
+        assert!(a.windows(2).any(|w| w == ["--vfs-cache-min-free-space", "5G"]));
+        assert!(a.windows(2).any(|w| w == ["--dir-cache-time", "1000h"]));
         assert!(a.windows(2).any(|w| w == ["--cache-dir", r"E:\CloudDriveCache"]));
         assert!(!a.iter().any(|x| x.contains("rc-pass") || x.contains("rc-user")));
         let ro = mount_args(&Profile { read_only: true, path: "".into(), ..profile() }, "c", 1, Path::new("l"));
